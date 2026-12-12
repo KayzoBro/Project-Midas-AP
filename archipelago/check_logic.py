@@ -1,4 +1,4 @@
-"""Every generated GoldenEye seed has to be finishable.
+"""Every generated Project Midas seed has to be finishable.
 
 The generator places a required item only on a location that can already be
 reached without that item. This walks the same rules as the world and rejects

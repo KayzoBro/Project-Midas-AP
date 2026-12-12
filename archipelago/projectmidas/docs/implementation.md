@@ -2,7 +2,7 @@
 
 Document technique de ce qui est branché aujourd’hui. Le nom de jeu envoyé au serveur est exactement `Project Midas - GE 007`. Un yaml ou une room encore nommés `GoldenEye 007` ne correspondent plus.
 
-Le monde n’est pas dans la distribution officielle d’Archipelago. On copie `archipelago/projectmidas.apworld` dans `custom_worlds`, puis on génère la seed en local. Le client Windows parle le protocole 0.6.
+Le monde n’est pas dans la distribution officielle d’Archipelago. On copie `archipelago/projectmidas.apworld` dans `custom_worlds`, ou le dossier `archipelago/projectmidas` vers `custom_worlds/projectmidas`, puis on génère la seed en local. Le client Windows parle le protocole 0.6.
 
 Les identifiants C et Python sont comparés par `python archipelago/check_ids.py`. Les listes de noms partagées sont marquées `AP_SYNC` dans `port/src/ap_client.c` et doivent rester identiques à `archipelago/projectmidas/data.py`.
 
@@ -59,7 +59,7 @@ Les 19 premières armes sont les armes tenues en main, jusqu’au lance-roquette
 
 ## Génération de la seed
 
-`GoldenEyeWorld.generate_early` fige la forme de la seed avant de créer les items.
+`ProjectMidasWorld.generate_early` fige la forme de la seed avant de créer les items.
 
 - Aztec ou Egyptian comme goal force l’inclusion des missions bonus.
 - `difficulty_checks` choisit l’ensemble des difficultés qui existent comme locations : les trois, ou une seule.
