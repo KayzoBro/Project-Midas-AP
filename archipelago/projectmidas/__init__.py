@@ -6,7 +6,7 @@ Difficulty dossiers can lock each difficulty on its own. Tools gate a mission
 when Mission Tools is off.
 """
 
-from BaseClasses import Item, ItemClassification, Location, Region, Tutorial
+from BaseClasses import CollectionState, Item, ItemClassification, Location, Region, Tutorial
 from Options import OptionError
 from worlds.AutoWorld import WebWorld, World
 
@@ -27,6 +27,8 @@ from .data import (
     early_fill,
     ensure_open_start,
     FIREARMS,
+    GLITCH_INSTEAD,
+    GLITCH_ITEM,
     with_golden_gun,
     goal_diffs,
     item_kind,
@@ -93,6 +95,9 @@ class ProjectMidasWorld(World):
     options_dataclass = GEOptions
     options: GEOptions
     topology_present = True
+    # Universal Tracker collects this in a second state. Train's laser is
+    # then optional. Generation never hands the item out.
+    glitches_item_name = GLITCH_ITEM
 
     item_name_to_id = item_name_to_id()
     location_name_to_id = location_name_to_id()
@@ -141,15 +146,37 @@ class ProjectMidasWorld(World):
         )
 
     def create_item(self, name: str) -> GEItem:
+        # Not a placed item. The tracker builds it so Train can be reached
+        # without the Watch Laser. A seed never asks for this name.
+        if name == GLITCH_ITEM:
+            return GEItem(name, ItemClassification.progression, None, self.player)
         kind = item_kind(name)
         if name == "Golden Gun" and bool(self.options.global_weapons) and self.mission_count > 19:
             kind = "progression"
-        # Caverns on Secret Agent and 00 Agent require this mine when mission
-        # tools are items. A useful weapon is invisible to state.has, so those
-        # checks stay closed after the fill.
-        if name == "Timed Mine" and bool(self.options.global_weapons) and not bool(self.options.mission_tools):
+        # The fill only records advancement items. A useful gun is invisible to
+        # every location rule, so the firearm this seed counts on has to be
+        # progression or nothing is reachable.
+        if name in getattr(self, "forced_progression", ()):
             kind = "progression"
         return GEItem(name, ITEM_CLASS[kind], self.item_name_to_id[name], self.player)
+
+    def _counts_in_logic(self, item: Item) -> bool:
+        # The server sends a precollected item with no classification. The
+        # starting gun is useful, so the tracker never records it, and every
+        # location then looks unreachable. A firearm still has to count.
+        return bool(item.advancement) or item.name in FIREARMS
+
+    def collect(self, state: CollectionState, item: Item) -> bool:
+        if self._counts_in_logic(item):
+            state.add_item(item.name, item.player)
+            return True
+        return False
+
+    def remove(self, state: CollectionState, item: Item) -> bool:
+        if self._counts_in_logic(item) and state.has(item.name, item.player):
+            state.remove_item(item.name, item.player)
+            return True
+        return False
 
     def create_regions(self):
         menu = Region("Menu", self.player, self.multiworld)
@@ -172,6 +199,7 @@ class ProjectMidasWorld(World):
                 menu.connect(region, rule=lambda state, needed=dossier: state.has(needed, self.player))
 
     def create_items(self):
+        self.forced_progression = set()
         start_n = min(int(self.options.starting_missions), CAMPAIGN_COUNT)
         starting = self.random.sample(range(CAMPAIGN_COUNT), start_n)
         starting = ensure_open_start(starting, self.check_diffs, self.tool_map)
@@ -224,6 +252,8 @@ class ProjectMidasWorld(World):
                 # Solo has no other world's first checks to hold that gun.
                 start_pool = [name for name in start_pool if name in FIREARMS]
             start_gun = self.random.choice(start_pool)
+            if start_gun in FIREARMS:
+                self.forced_progression.add(start_gun)
             self.multiworld.push_precollected(self.create_item(start_gun))
             owned_logic.append(start_gun)
             if start_gun in catalog:
@@ -233,6 +263,7 @@ class ProjectMidasWorld(World):
             if start_gun not in FIREARMS:
                 # Golden Gun stays a normal progression item for Egyptian.
                 firearm = self.random.choice([name for name in FIREARMS if name != "Golden Gun"])
+                self.forced_progression.add(firearm)
                 early = self.multiworld.early_items.setdefault(self.player, {})
                 early[firearm] = early.get(firearm, 0) + 1
                 # Our own reachability check runs before the multiworld fill.
@@ -255,6 +286,16 @@ class ProjectMidasWorld(World):
                 tool_names = [name for name in tool_names if name != "Golden Gun"]
                 if "Golden Gun" in catalog:
                     catalog.remove("Golden Gun")
+            if (
+                not early_fill(owned_logic, progression_pool(self.rules, owned_logic), self.rules)
+                and "Covert Modem" not in owned_logic
+                and "Covert Modem" in progression_pool(self.rules, owned_logic)
+            ):
+                # 00 Agent only, with split dossiers and no objective checks, has
+                # one Dam location. It cannot hold the dossier and the modem.
+                self.multiworld.push_precollected(self.create_item("Covert Modem"))
+                owned_logic.append("Covert Modem")
+                tool_names = [name for name in tool_names if name != "Covert Modem"]
             if not early_fill(owned_logic, progression_pool(self.rules, owned_logic), self.rules):
                 raise OptionError(
                     "Project Midas - GE 007 cannot order these items so every location stays "
@@ -299,8 +340,13 @@ class ProjectMidasWorld(World):
             if not all_of and not any_of and not loc.need_gun:
                 continue
             guns = FIREARMS if loc.need_gun else ()
-            self.get_location(name).access_rule = lambda state, need=all_of, alts=any_of, guns=guns: (
-                all(state.has(item, self.player) for item in need)
+            soft = GLITCH_INSTEAD
+            glitch = GLITCH_ITEM
+            self.get_location(name).access_rule = lambda state, need=all_of, alts=any_of, guns=guns, soft=soft, glitch=glitch: (
+                all(
+                    state.has(item, self.player) or (item in soft and state.has(glitch, self.player))
+                    for item in need
+                )
                 and (not alts or any(all(state.has(item, self.player) for item in group) for group in alts))
                 and (not guns or any(state.has(gun, self.player) for gun in guns))
             )

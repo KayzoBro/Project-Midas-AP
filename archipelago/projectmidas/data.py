@@ -108,7 +108,8 @@ TOOLS = [
     ("Plastique", 640406),
     ("Bomb Defuser", 640407),
     ("Tracker Bug", 640408),
-    ("Explosive Floppy", 640409),
+    ("Guidance Data", 640409),
+    ("Covert Modem", 640410),
 ]
 
 CAMPAIGN_COUNT = 18
@@ -479,11 +480,18 @@ def item_kind(name):
     return "filler"
 
 
+# The tracker collects this and then treats the listed items as optional.
+# A seed never places it, so generation still requires the real item.
+GLITCH_ITEM = "Glitched Logic"
+GLITCH_INSTEAD = frozenset({"Watch Laser"})
+
+
 def tool_rules(diffs, mission_count, objective_checks):
     """Locations that need a tool when the seed does not hand mission kit out.
 
     A mission clear needs every tool its objectives on that difficulty need.
-    Timed Mine is the existing weapon item. The other names are TOOLS.
+    Caverns and Archives do not. Train still needs the Watch Laser here.
+    Shooting that floor plate off is the glitched route, not this map.
     `diffs` is every difficulty a location in this seed can ask for.
     """
     diffs = tuple(diffs)
@@ -533,6 +541,12 @@ def tool_rules(diffs, mission_count, objective_checks):
     clear(5, 2, (camera, plastique))
 
     bug, defuser = "Tracker Bug", "Bomb Defuser"
+    modem = "Covert Modem"
+    # Dam's door kit is the same cart bug as the Frigate plant. They are
+    # separate items, so finding one does not finish the other mission.
+    objective(0, "Install covert modem", (modem,))
+    objective(0, "Intercept data backup", (modem,))
+    clear(0, 2, (modem,))
     objective(6, "Plant tracking bug on helicopter", (bug,))
     objective(6, "Disarm bridge bomb", (defuser,))
     objective(6, "Disarm engine room bomb", (defuser,))
@@ -543,24 +557,15 @@ def tool_rules(diffs, mission_count, objective_checks):
     magnet = "Watch Magnet"
     every_clear(8, (magnet,))
     every_objective(8, (magnet,))
-    objective(10, "Recover helicopter black box", (magnet,))
-    clear(10, 1, (magnet,))
-    clear(10, 2, (magnet,))
 
+    # The floor plate can be shot off. That route stays out of this map.
     laser = "Watch Laser"
     every_clear(13, (laser,))
     every_objective(13, (laser,))
 
-    mines = ("Timed Mine",)
-    objective(16, "Destroy inlet pump controls", mines)
-    objective(16, "Destroy outlet pump controls", mines)
-    objective(16, "Destroy master control console", mines)
-    clear(16, 1, mines)
-    clear(16, 2, mines)
-
-    floppy = ("Explosive Floppy",)
-    every_clear(18, floppy)
-    every_objective(18, floppy)
+    guidance = ("Guidance Data",)
+    every_clear(18, guidance)
+    every_objective(18, guidance)
     return reqs
 
 
@@ -680,8 +685,10 @@ def ensure_open_start(starting, diffs, tool_map):
     """Keep one mission whose clear does not need a tool.
 
     A start that is only tool-gated missions has nowhere to place those tools,
-    so the seed cannot be finished. Dam is always open. The replacement stays
-    inside the campaign and keeps the same count.
+    so the seed cannot be finished. Dam on Agent does not need a tool. Dam on
+    00 Agent needs the Covert Modem, so a seed that only checks that difficulty
+    may start on another mission. The replacement stays inside the campaign
+    and keeps the same count.
     """
     starting = list(starting)
     if not tool_map:

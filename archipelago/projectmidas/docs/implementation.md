@@ -2,7 +2,7 @@
 
 Document technique de ce qui est branché aujourd’hui. Le nom de jeu envoyé au serveur est exactement `Project Midas - GE 007`. Un yaml ou une room encore nommés `GoldenEye 007` ne correspondent plus.
 
-Le monde n’est pas dans la distribution officielle d’Archipelago. On copie `archipelago/projectmidas` dans `custom_worlds/projectmidas`, puis on génère la seed en local. Le dossier s’appelle `projectmidas` pour cohabiter avec un autre monde GoldenEye déjà installé. Le client Windows parle le protocole 0.6.
+Le monde n’est pas dans la distribution officielle d’Archipelago. On copie `archipelago/projectmidas.apworld` dans `custom_worlds`, ou le dossier `archipelago/projectmidas` vers `custom_worlds/projectmidas`, puis on génère la seed en local. Le client Windows parle le protocole 0.6.
 
 Les identifiants C et Python sont comparés par `python archipelago/check_ids.py`. Les listes de noms partagées sont marquées `AP_SYNC` dans `port/src/ap_client.c` et doivent rester identiques à `archipelago/projectmidas/data.py`.
 
@@ -50,7 +50,7 @@ Vingt missions, index 0 à 19. Dam est 0, Cradle 17, Aztec 18, Egyptian 19. Les 
 | `640101 + arme` | 24 armes, dans l’ordre de `WEAPONS` |
 | `640201`, `640202`, `640203` | Body Armor, Ammo Cache, Ammo Clip |
 | `640301` à `640312` | Camera Alert, Jammed Clip, Slipped on the Ice, Baron Samedi, Greasy Hands, Restart Mission, Tiny Bond, The Living Daylights, I am invisible, DK Mode, Paintball, Single Bullet |
-| `640401` à `640409` | Neuf outils de mission |
+| `640401` à `640410` | Dix outils de mission. Covert Modem est `640410` |
 | `641000 + mission * 10 + difficulté` | Clear de mission. Difficulté 0 Agent, 1 Secret, 2 00 |
 | `642000 + mission * 40 + difficulté * 10 + slot` | Objectif. La bande 3 est le check unique « n’importe quelle difficulté » |
 | `643000 + index` | Cheat. 0–19 temps cible, 20 Magnum, 21 Laser, 22 Golden Gun |
@@ -71,11 +71,13 @@ Une région par mission est reliée au menu. Sans dossiers par difficulté, la r
 
 `create_items` pré-collecte `starting_missions` dossiers de campagne, tirés au hasard, jamais Aztec ni Egyptian. `ensure_open_start` réajuste ce tirage pour qu’une mission de départ reste jouable avec les outils exigés. Le reste des dossiers entre dans la piscine.
 
-Le nombre d’emplacements libres est `len(locations) - len(dossiers restants)`. S’il est négatif, la génération s’arrête : trop de dossiers pour trop peu de checks. Les outils exigés par la logique sont ensuite retirés du filler et mis en progression. Les armes restent utiles, sauf le Golden Gun quand Egyptian est dans la seed et que l’inventaire d’armes est partagé : ce clear l’exige. Elles comptent quand même dans les règles quand une location les demande. Si ces objets ne tiennent pas dans les emplacements libres, la génération s’arrête aussi.
+Le nombre d’emplacements libres est `len(locations) - len(dossiers restants)`. S’il est négatif, la génération s’arrête : trop de dossiers pour trop peu de checks. Les outils exigés par la logique sont ensuite retirés du filler et mis en progression. Les autres armes restent utiles, sauf deux cas où le remplissage doit les voir : le Golden Gun quand Egyptian est dans la seed et que l’inventaire d’armes est partagé, et l’arme à feu sur laquelle la logique compte (donnée au départ, ou posée sur un check de première sphère). Une arme seulement « utile » n’entre pas dans l’état d’Archipelago, donc aucune location qui la demande n’est atteignable. Si ces objets ne tiennent pas dans les emplacements libres, la génération s’arrête aussi.
 
 `early_fill` simule un ordre d’obtention. Si aucune ordre ne rend chaque location accessible, et que le Golden Gun manque pour Egyptian, il est pré-collecté. Si ça ne suffit toujours pas, `OptionError`.
 
-Le filler restant est un mélange égal de Body Armor, Ammo Cache et Ammo Clip, plus six Camera Alert, quatre Jammed Clip, quatre Slipped on the Ice, quatre Baron Samedi, quatre Greasy Hands, quatre Restart Mission, quatre Tiny Bond, deux I am invisible, deux DK Mode, deux Paintball et deux Single Bullet. The Living Daylights n’est pas tiré : en solo le drapeau est sur le corps de Bond, que le joueur ne voit pas. L’identifiant et la page AP Debug restent. Body Armor et Ammo Cache sont classés utiles. Ammo Clip reste du filler. Avec `global_weapons`, une arme tenue au hasard parmi les 19 est pré-collectée. Si ce tirage est un lance-grenades ou un lance-roquettes, une arme à feu du pool est marquée `early_items` : le remplissage la place sur un check de sphère 1, elle n’est pas donnée au départ. Un seed solo n’a pas d’autre sphère 1, donc ce tirage est alors une arme à feu. Chaque location exige une arme à feu (`need_gun`) : les explosifs seuls ne rendent aucun clear accessible. `collect` compte aussi cette arme de départ dans l’état de logique. Sans ça, Archipelago ne voit que les objets de progression, le Golden Gun est la seule arme à feu visible, et le remplissage n’a plus aucune case où le poser.
+Le serveur envoie l’inventaire de départ sans classification. Une arme à feu seulement « utile » ne compte alors pas, et le Universal Tracker ne voit plus aucune location : chacune exige une arme à feu. `collect` enregistre quand même les armes à feu dans l’état logique.
+
+Le filler restant est un mélange égal de Body Armor, Ammo Cache et Ammo Clip, plus six Camera Alert, quatre Jammed Clip, quatre Slipped on the Ice, quatre Baron Samedi, quatre Greasy Hands, quatre Restart Mission, quatre Tiny Bond, deux I am invisible, deux DK Mode, deux Paintball et deux Single Bullet. The Living Daylights n’est pas tiré : en solo le drapeau est sur le corps de Bond, que le joueur ne voit pas. L’identifiant et la page AP Debug restent. Body Armor et Ammo Cache sont classés utiles. Ammo Clip reste du filler. Avec `global_weapons`, une arme tenue au hasard parmi les 19 est pré-collectée. Si ce tirage est un lance-grenades ou un lance-roquettes, une arme à feu du pool est marquée `early_items` : le remplissage la place sur un check de sphère 1, elle n’est pas donnée au départ. Un seed solo n’a pas d’autre sphère 1, donc ce tirage est alors une arme à feu. Chaque location exige une arme à feu (`need_gun`) : les explosifs seuls ne rendent aucun clear accessible.
 
 `set_rules` pose sur chaque location un `all_of` (tous requis) et des `any_of` (un groupe suffit). La condition de victoire est `can_reach` des clears du goal :
 
@@ -90,18 +92,21 @@ Active seulement si l’inventaire d’armes est partagé et que Mission Tools e
 
 | Mission | Exigence |
 |---|---|
+| Dam | Covert Modem sur 00 Agent : installer le modem, intercepter la sauvegarde, et le clear. Agent et Secret Agent n’en ont pas besoin |
 | Bunker 1 | Key Analyser et Camera sur les clears. Datathief en plus sur 00 et sur l’objectif de téléchargement |
 | Silo | Camera. Plastique sur 00 et sur « planter les bombes » |
 | Frigate | Tracker Bug. Bomb Defuser sur Secret, 00 et les deux objectifs de désamorçage |
 | Bunker 2 | Watch Magnet sur toute la mission |
-| Archives | Watch Magnet pour la boîte noire, et pour les clears Secret et 00. Le clear Agent n’est pas bloqué |
-| Train | Watch Laser sur toute la mission |
-| Caverns | Timed Mine sur les trois destructions de pompes, et sur les clears Secret et 00 |
-| Aztec | Explosive Floppy sur toute la mission, si le bonus est inclus |
+| Archives | Aucun outil. La boîte noire et les clears Secret et 00 se font sans Watch Magnet |
+| Train | Watch Laser sur toute la mission. La plaque au sol peut aussi sauter à la munition : le Universal Tracker range ce chemin en logique glitched, la génération continue d’exiger le laser |
+| Caverns | Aucun outil. Les pompes et les clears Secret et 00 ne demandent pas la Timed Mine |
+| Aztec | Guidance Data sur toute la mission, si le bonus est inclus. L’objet ne sort que sur Aztec |
 
-Timed Mine est l’arme déjà dans le pool, pas un outil `6404xx`. Quand Mission Tools est off, elle passe en progression : sinon Archipelago ne la voit pas, et Caverns en Secret Agent et 00 Agent reste inaccessible.
+Guidance Data est le même objet de cartouche que l’ancienne disquette, identifiant `640409`. Il ne s’équipe que sur Aztec.
 
 Avec l’inventaire partagé, Egyptian et « Defeat Baron Samedi » exigent en plus le Golden Gun. Le ramasser dans le temple ne le met pas dans cet inventaire, et Baron Samedi ne meurt qu’avec. Une seed à un seul check par mission, sans objectifs ni cheats, n’a pas de place pour le pistolet en plus du dossier : il est alors donné au départ.
+
+Covert Modem et Tracker Bug sont deux objets. Le premier ne sort que sur Dam, le second que sur Frigate. Les deux posent le même bug de la cartouche, avec une charge. Une seed en 00 Agent seul, dossiers séparés, sans objectifs, n’a pas de place pour le modem en plus du dossier de Dam : il est alors donné au départ.
 
 Si les dossiers ne sont pas séparés par difficulté, les cheats de temps peuvent viser une difficulté qui n’est pas un check de mission. La logique des outils couvre alors les trois difficultés. Si les dossiers sont séparés, une difficulté hors check n’est pas jouable, et son cheat n’est pas dans la seed.
 
@@ -133,7 +138,7 @@ La console tilde accepte `ap` : status, connect, disconnect, host, port, tls, sl
 |---|---|
 | Dossier | Débloque la mission, ou une seule difficulté si les dossiers sont séparés |
 | Arme | Ajoutée à l’inventaire Archipelago et à la montre si une mission est en cours |
-| Outil `6404xx` | Ajouté à la montre. Gardé d’une mission à l’autre et redonné au chargement |
+| Outil `6404xx` | Ajouté à la montre et redonné au chargement, avec une charge s’il s’en pose une. Covert Modem ne sort que sur Dam, Tracker Bug que sur Frigate |
 | Body Armor | Stocké. Haut de l’écran, touche par défaut F5. Ne se consomme pas si l’armure est déjà portée. Joue le son de ramassage |
 | Ammo Cache | Stocké. Touche par défaut F6. Ajoute 50 munitions de chaque type. Un type qui ne peut pas en porter autant s’arrête à son maximum |
 | Ammo Clip | Un chargeur de l’arme en main. Rien si les poings sont équipés. Hors mission, attend le début de la suivante |
@@ -172,7 +177,7 @@ Au début de mission, `apApplyLoadout` redonne les armes et les outils possédé
 
 Chaque type d’arme à feu démarre à 100 balles de réserve, le montant que la cartouche donne à l’arme de départ, plafonné au maximum du type. Grenades, roquettes et mines démarrent à un chargeur. Équiper l’arme charge un chargeur depuis cette réserve.
 
-La montre de la cartouche a 30 cases. `prop.c` en ajoute 48 quand une seed est connectée, pour les 24 armes, les 9 outils, la détente des mines, et des doublons. Sans ça, la GoldenEye Key n’entrait plus une fois les armes reçues.
+La montre de la cartouche a 30 cases. `prop.c` en ajoute 48 quand une seed est connectée, pour les 24 armes, les 10 outils, la détente des mines, et des doublons. Sans ça, la GoldenEye Key n’entrait plus une fois les armes reçues.
 
 ## Checks
 
@@ -208,11 +213,11 @@ Les compteurs restent en haut à gauche pendant une mission solo : quantité, et
 
 Le tirage est un hash FNV du nom de seed, du numéro de mission et d’un sel. En groupé, le sel est le même pour toute la mission. En chaotic, le sel est le slot du garde : deux gardes qui partagent un numéro de setup ne tirent plus la même chose, et un garde qui apparaît pendant la mission non plus. Recharger la mission refait le même tirage, parce que les slots se remplissent dans le même ordre.
 
-Ne sont pas touchés : un personnage invincible du setup, un corps qui n’est pas un uniforme de combat, une tête nommée. Scientifiques, civils et alliés à tête unique restent ceux de la cartouche.
+Ne sont pas touchés : un personnage invincible du setup, un corps qui n’est pas un uniforme de combat, une tête nommée, et un script qui ne tire jamais et ne passe jamais la main à un script de garde. Un piéton ou un otage peut porter un uniforme de combat et apparaître sans arme : Streets et Frigate sont les cas visibles. Scientifiques, civils et alliés à tête unique restent ceux de la cartouche.
 
 - Skins : off, un uniforme pour toute la mission, ou un uniforme par garde.
 - Têtes : off, une tête masculine et une tête féminine pour la mission, ou une tête par garde.
-- Armes : off, tout le monde pareil, ou chacun le sien. Le tirage remplace aussi l’arme posée dans le setup. Pas de gadgets, pas de couteaux, pas de mines. Le Golden Gun, le Silver PP7 et le Gold PP7 restent dehors sauf si `allow_lethal_weapons` est on. Un seul coup suffit.
+- Armes : off, tout le monde pareil, ou chacun le sien. Le tirage remplace aussi l’arme posée dans le setup. Pas de gadgets, pas de couteaux, pas de grenade à main, pas de mines. Le lance-grenades reste dans le tirage. Le Golden Gun, le Silver PP7 et le Gold PP7 restent dehors sauf si `allow_lethal_weapons` est on. Un seul coup suffit.
 - Précision : huit paliers, de presque jamais toucher à très létal. Les personnages nommés gardent la valeur de la cartouche. Un garde sans arme après le tirage en reçoit une.
 - Musique : la piste principale de la mission est une autre piste de la cartouche. Les stingers d’action restent.
 

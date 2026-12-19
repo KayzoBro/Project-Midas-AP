@@ -17,7 +17,6 @@ Use Archipelago 0.6 or newer. Copy `archipelago/projectmidas.apworld` into
 
 Or copy the folder `archipelago/projectmidas` to
 `<Archipelago>/custom_worlds/projectmidas`. That copy must contain `__init__.py`.
-The folder name is `projectmidas` so it can sit next to another GoldenEye world.
 
 ## Player options
 

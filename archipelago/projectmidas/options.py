@@ -116,7 +116,8 @@ class EnemySkins(Choice):
     uniform on every enemy in the mission. Chaotic rolls each enemy,
     including guards who are not placed in the level and show up later.
     Scientists, civilians, allies with a unique head, and named characters
-    stay as they are on the cart."""
+    stay as they are on the cart. Pedestrians and hostages do too, even
+    when the cart put them in a combat uniform."""
 
     display_name = "Random Enemy Skins"
     option_off = 0
@@ -140,17 +141,22 @@ class EnemyHeads(Choice):
 
 class EnemyWeapons(Choice):
     """Hard. Enemies can be given any weapon a generic enemy can
-    already hold: guns, grenades, and launchers. Bond's gadgets, knives,
-    and mines stay out. A guard does not know what to do with a knife or a
-    mine, so he just runs. Remote mines stay out for a second reason: a guard
-    who throws one can spoil the Surface 2 helicopter objective.
+    already hold: guns and launchers. Bond's gadgets, knives, hand
+    grenades, and mines stay out. A guard does not know what to do with a
+    knife, a hand grenade, or a mine, so he just runs. The grenade
+    launcher stays in the mix. Remote mines stay out for a second reason:
+    a guard who throws one can spoil the Surface 2 helicopter objective.
 
     Off leaves the cart's weapons. Grouped gives every enemy in
     the mission the same weapon. Chaotic rolls each enemy on their own,
     including guards who are not placed in the level and show up later.
     The Golden Gun, the Silver PP7 and the Gold PP7 stay out unless
     Allow Lethal Weapons is on. A roll can make a seed unfair, and some
-    seeds will be unreasonable."""
+    seeds will be unreasonable.
+
+    Pedestrians and hostages are left unarmed, even in a combat uniform.
+    Streets and Frigate are the obvious ones. A script that never shoots,
+    and never hands off to a guard script, is not given a rolled weapon."""
 
     display_name = "Random Enemy Weapons"
     option_off = 0
@@ -174,6 +180,7 @@ class EnemyAccuracy(Choice):
     """Hard. Replaces the aim of enemies. The roll runs from
     almost never hitting to very lethal, so a mission can become trivial
     or unreasonable. Named characters keep the cart's accuracy.
+    Pedestrians and hostages do too.
 
     Off leaves the cart. Grouped uses one roll for the whole mission.
     Chaotic rolls each enemy, including guards who are not placed in the
@@ -205,12 +212,16 @@ class MissionTools(DefaultOnToggle):
 
     On: each mission still starts with the tools it needs, such as the watch
     magnet, the watch laser, the camera, the datathief, the key analyser,
-    plastique, the bomb defuser, the tracker bug, and the mines a stage hands
-    you at the door. Holdable guns still follow Global Weapon Inventory.
+    plastique, the bomb defuser, the tracker bug, the covert modem, the
+    guidance data, and the mines a stage hands you at the door. Holdable
+    guns still follow Global Weapon Inventory.
 
     Off: those tools are items in the multiworld instead of being given at the
     door. The logic will not require a mission that needs one until you have
-    it. Timed mines use the Timed Mine weapon. This only applies when Global
+    it. Covert Modem is Dam on 00 Agent. Tracker Bug is the Frigate plant.
+    They are different items. Aztec's disk is Guidance Data. Caverns does not
+    require a Timed Mine, and Archives does not require the Watch Magnet.
+    Train still asks for the Watch Laser. This only applies when Global
     Weapon Inventory is on. A seed with very few item slots cannot use Off."""
 
     display_name = "Mission Tools"

@@ -39,6 +39,13 @@ def run_one(goal, goal_difficulty, checks_mode, bonus, objectives, cheats, split
             return "rejected"
         if data.early_fill(start_items, pool, locs):
             return "ok"
+    if "Covert Modem" in pool:
+        start_items = list(start_items) + ["Covert Modem"]
+        pool = data.progression_pool(locs, start_items)
+        if len(pool) > len(locs):
+            return "rejected"
+        if data.early_fill(start_items, pool, locs):
+            return "ok"
     return "stuck"
 
 
@@ -80,17 +87,49 @@ def main():
     if not data.early_fill(fixed_items, data.progression_pool(locs, fixed_items), locs):
         raise SystemExit("replacing a tool-locked start did not make the seed finishable")
 
-    gated = [4, 5, 6, 8, 10, 13]
+    gated = [4, 5, 6, 8, 13]
     diffs = (2,)
     tool_map = data.tool_rules(diffs, 20, False)
     locs = data.build_locations(20, diffs, True, False, True, tool_map)
     raw = data.starting_items(gated, diffs, True)
     if data.early_fill(raw, data.progression_pool(locs, raw), locs):
-        raise SystemExit("six tool-locked starts should not fill")
+        raise SystemExit("tool-locked starts should not fill")
     fixed = data.ensure_open_start(list(gated), diffs, tool_map)
     fixed_items = data.starting_items(fixed, diffs, True)
     if not data.early_fill(fixed_items, data.progression_pool(locs, fixed_items), locs):
-        raise SystemExit("replacing one of six tool-locked starts did not make the seed finishable")
+        raise SystemExit("replacing one tool-locked start did not make the seed finishable")
+
+    tool_map = data.tool_rules((0, 1, 2), 20, True)
+    modem = data.objective_location_name(0, "Install covert modem", 2)
+    backup = data.objective_location_name(0, "Intercept data backup", 2)
+    plant = data.objective_location_name(6, "Plant tracking bug on helicopter", 0)
+    if "Covert Modem" not in tool_map.get(modem, ()) or "Covert Modem" not in tool_map.get(backup, ()):
+        raise SystemExit("Dam 00 Agent modem objectives should need the covert modem")
+    if "Covert Modem" not in tool_map.get(data.location_name(0, 2), ()):
+        raise SystemExit("Dam 00 Agent clear should need the covert modem")
+    if "Tracker Bug" in tool_map.get(modem, ()) or "Covert Modem" in tool_map.get(plant, ()):
+        raise SystemExit("the covert modem and the tracker bug should gate different missions")
+    if "Tracker Bug" not in tool_map.get(plant, ()):
+        raise SystemExit("Frigate should still need the tracker bug")
+    if tool_map.get(data.location_name(0, 0)) or tool_map.get(data.location_name(0, 1)):
+        raise SystemExit("Dam Agent and Secret Agent clears should not need the modem")
+    box = data.objective_location_name(10, "Recover helicopter black box", 1)
+    if tool_map.get(box) or tool_map.get(data.location_name(10, 1)) or tool_map.get(data.location_name(10, 2)):
+        raise SystemExit("Archives should not need the watch magnet")
+    pump = data.objective_location_name(16, "Destroy inlet pump controls", 1)
+    if (
+        tool_map.get(pump)
+        or tool_map.get(data.location_name(16, 1))
+        or tool_map.get(data.location_name(16, 2))
+    ):
+        raise SystemExit("Caverns should not need a timed mine")
+    if "Watch Laser" not in tool_map.get(data.location_name(13, 0), ()):
+        raise SystemExit("Train should still need the watch laser")
+    if "Watch Magnet" not in tool_map.get(data.location_name(8, 0), ()):
+        raise SystemExit("Bunker 2 should still need the watch magnet")
+    shuttle = data.objective_location_name(18, "Reprogram shuttle guidance", 0)
+    if "Guidance Data" not in tool_map.get(shuttle, ()) or "Explosive Floppy" in tool_map.get(shuttle, ()):
+        raise SystemExit("Aztec should need Guidance Data")
 
     if failures:
         print(f"{len(failures)} settings cannot be finished")

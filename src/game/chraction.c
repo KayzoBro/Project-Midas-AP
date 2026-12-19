@@ -280,7 +280,8 @@ void expand_09_characters(s32 stageid, GuardRecord *arg1, s32 arg2)
             int nh = -1;
 
             apEligible = apEnemyPlan(bodyid, arg1->BodyID == 0xFFFF, (int) arg1->HeadID,
-                                     (arg1->bitflags & 8) != 0, (int) arg1->chrnum, &nb, &nh);
+                                     (arg1->bitflags & 8) != 0, (int) arg1->chrnum,
+                                     (int) arg1->AIListID, &nb, &nh);
             if (apEligible)
             {
                 bodyid = nb;
@@ -11281,7 +11282,18 @@ PropRecord *chrSpawnAtCoord(s32 bodynum, s32 headnum, coord3d *pos, StandTile *s
             int nb = bodynum;
             int nh = -1;
 
-            apEligible = apEnemyPlan(bodynum, 0, headnum, 0, -1, &nb, &nh);
+            /* Callers pass the script itself. ailist->ID would read bytes out of
+             * that script, so a Streets pedestrian could be armed and a guard
+             * spawned beside him could keep the gun the script hands out. */
+            s32 aiId = -1;
+
+            if (ailist != NULL)
+            {
+                bool isGlobal = FALSE;
+
+                aiId = chraiGetAIListID((AIRecord *) ailist, &isGlobal);
+            }
+            apEligible = apEnemyPlan(bodynum, 0, headnum, 0, -1, aiId, &nb, &nh);
             if (apEligible)
             {
                 bodynum = nb;
